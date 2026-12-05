@@ -1,9 +1,9 @@
 {
   "id": "minimal-notes-v4",
   "name": "Minimal Notes V4 Preview",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "minAppVersion": "1.7.2",
-  "description": "Minimal Notes V4.5: обзор месяца и быстрый выбор папок.",
+  "description": "Minimal Notes V4.6: мобильная навигация, цветные чипы и сортировка по календарным датам.",
   "author": "Minimal Notes",
   "isDesktopOnly": false
 }

@@ -9,6 +9,8 @@ html=html.replace('/*__MN_CSS__*/',()=>css);
 const editor=await readFile(path.join(root,'src/editor.js'),'utf8');
 html=html.replace('/*__MN_EDITOR__*/',()=>editor);
 const standalone=html;
+// The host handles device safe-area padding; do not reserve it again inside the iframe.
+html=html.replace('<html lang="ru">','<html lang="ru" data-mn-embedded>');
 const original = "let storageOK=true;let data;try{data=JSON.parse(localStorage.getItem('minimal-notes-v4'))||defaults()}catch{data=defaults();storageOK=false}function persist(){try{localStorage.setItem('minimal-notes-v4',JSON.stringify(data))}catch{storageOK=false}}";
 const bridge = `const CHANNEL='minimal-notes-v4-preview';const initialState=null /*__MN_INITIAL_STATE__*/;const initialCSS=null /*__MN_CUSTOM_CSS__*/;const extraStyle=document.createElement('style');extraStyle.textContent=initialCSS||'';document.head.append(extraStyle);let data=initialState||defaults();let seq=0,ackSeq=0,failed=false;
 function saveLabel(){return failed?'Ошибка сохранения':ackSeq<seq?'Сохранение…':'Сохранено'}
