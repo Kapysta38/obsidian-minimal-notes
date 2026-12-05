@@ -1,9 +1,9 @@
 {
   "id": "minimal-notes-v4",
   "name": "Minimal Notes V4 Preview",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "minAppVersion": "1.7.2",
-  "description": "Minimal Notes V4.4: мобильная навигация и форматирование выделенного текста.",
+  "description": "Minimal Notes V4.5: обзор месяца и быстрый выбор папок.",
   "author": "Minimal Notes",
   "isDesktopOnly": false
 }

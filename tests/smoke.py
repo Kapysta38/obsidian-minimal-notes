@@ -42,7 +42,7 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={'width':1280,'height':780})
     page.on('pageerror',lambda e: errors.append(str(e)))
     f=boot(page)
-    assert f.locator('#notecount').inner_text()=='3 заметки'
+    assert f.locator('#notecount').inner_text()=='16 заметок'
     page.wait_for_function("plugin.entry.state?.notes.length===25 && disk?.entries?.['root:Minimal Notes V4 Test']?.v43")
     # Wheel, mouse drag, long press, collapse by month title.
     f.locator('#calviewport').hover();page.mouse.wheel(0,600)
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     f.locator('#add').click();f.locator('#editbody').press_sequentially('Test title');f.locator('#editbody').press('Enter');f.locator('#editbody').press_sequentially('Test body')
     f.locator('#settings').click();assert f.locator('#dateType').input_value()=='period'
     f.locator('[data-editorfolder]').click();f.locator('#fname').fill('Test folder');f.locator('#fparent').select_option('work');f.locator('#finherit').check();f.locator('#folderform button[type=submit]').click()
-    assert f.locator('#noteFolder').locator('option:checked').inner_text()=='Работа / Test folder'
+    assert f.locator('#noteFolder [aria-pressed=true]').inner_text()=='Работа / Test folder'
     f.locator('.dialog [data-closemodal]').last.click();f.locator('#done').click();f.locator('[data-tab=notes]').click();f.locator('#search').fill('Test body');assert f.locator('.note').count()==1
     f.locator('.noteopen').click();f.locator('#settings').click();f.locator('.dialog [data-archive]').click();assert f.locator('.note').count()==0
     page.evaluate('plugin.flush()'); assert page.evaluate("[...files.values()].some(f=>f instanceof TFile&&f.path.startsWith('Minimal Notes V4 Test/Архив/')&&f.body.includes('original_folder: \"Работа/Test folder\"')&&f.body.includes('archived: true')&&f.body.endsWith('Test body'))")

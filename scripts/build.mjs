@@ -17,7 +17,7 @@ window.addEventListener('message',e=>{const m=e.data;if(e.source!==parent||!m||m
 if (!html.includes(original)) throw new Error('Storage adapter anchor changed');
 html = html.replace(original, () => bridge);
 html=html.replace('function closeEditor(){saveBody();setEditorPreview(false);closeModal();', 'function closeEditor(){saveBody();if(editId)persist(editId);setEditorPreview(false);closeModal();');
-html=html.replace('let selection=[demoDay,demoDay],month=demoDay.slice(0,7)', 'const openingDay=initialState&&!initialState.notes.some(n=>n.id==="n0")?TODAY:demoDay;let selection=[openingDay,openingDay],month=openingDay.slice(0,7)');
+html=html.replace('let selection=null,month=demoDay.slice(0,7)', 'let selection=null,month=TODAY.slice(0,7)');
 html=html.replace("if(!name)return;","if(!name)return;if(name.startsWith('.')||/[\\\\/:*?\"<>|]/.test(name)||/[. ]$/.test(name)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\.|$)/i.test(name)){toast('Недопустимое имя папки');return}");
 html = html.replaceAll("storageOK?'Сохранено':'Только в сеансе'", 'saveLabel()');
 const end = 'updateTheme();render();</script>';

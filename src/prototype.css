@@ -1216,3 +1216,17 @@ svg {
   .editwrap { padding-bottom:calc(30px + var(--format-space,0px)); }
 }
 @media(max-height:360px) { .formatpanel .formatgrid { grid-template-columns:repeat(5,minmax(0,1fr)); } .formatpanel .formatitem { min-height:40px; } }
+
+/* V4.5: single-choice folder chips, always visible in note settings. */
+.folderchips { display:flex; flex-wrap:wrap; gap:7px; align-items:center; min-width:0; }
+.folderchip { display:inline-flex; align-items:center; justify-content:center; min-width:0; max-width:100%; min-height:36px; border:1px solid var(--line); background:var(--hover); color:var(--muted); border-radius:9px; padding:7px 12px; font-size:13px; font-weight:500; text-align:left; transition:background .15s,border-color .15s,color .15s; }
+.folderchip .chip-label { overflow-wrap:anywhere; min-width:0; }
+.folderchip.active { background:color-mix(in srgb,var(--folder) 20%,var(--surface)); border-color:var(--folder); color:var(--text); font-weight:600; }
+.folderchip:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.folder-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px 12px; margin-top:5px; }
+.folder-color-label { display:inline-flex; align-items:center; gap:7px; color:var(--muted); font-size:12px; cursor:pointer; }
+.folder-color-label input { width:27px; height:27px; padding:2px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
+.inline-notes .inline-more { color:var(--accent); }
+.inline-more svg { width:14px; height:14px; }
+@media(max-width:700px){.folderchip{min-height:44px;padding:8px 11px}.folderchips{gap:6px}}
+@media(prefers-reduced-motion:reduce){.folderchip{transition:none}}
