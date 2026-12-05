@@ -1,11 +1,9 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
-	"version": "1.0.0",
-	"minAppVersion": "1.0.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
-	"isDesktopOnly": false
+  "id": "minimal-notes-v4",
+  "name": "Minimal Notes V4 Preview",
+  "version": "0.4.3",
+  "minAppVersion": "1.7.2",
+  "description": "Тестовый Minimal Notes V4.3: YAML Frontmatter, физический архив, жесты, базовый Markdown.",
+  "author": "Minimal Notes",
+  "isDesktopOnly": false
 }

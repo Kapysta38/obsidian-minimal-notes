@@ -1,92 +1,137 @@
-# Obsidian Sample Plugin
+# Minimal Notes V4.3 — Obsidian Preview (0.4.3)
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Рабочий UX-прототип утверждённого Minimal Notes V4.1. Интерфейс, анимации, календарь и жесты перенесены из исходного HTML без повторной разработки. Это тестовый плагин, а не production-версия.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Установка через BRAT
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+1. В настройках BRAT выбери **Add beta plugin**.
+2. Укажи репозиторий `Kapysta38/obsidian-minimal-notes` и выбери версию `0.4.3` или последнюю доступную.
+3. Включи **Minimal Notes V4 Preview** в **Настройки → Сторонние плагины**, если BRAT не включил его автоматически.
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+## Установка без сборки
 
-## First time developing plugins?
+1. Открой папку тестового хранилища Obsidian. Рекомендуется отдельный vault или резервная копия.
+2. Скопируй папку `dist/minimal-notes-v4` целиком в `<vault>/.obsidian/plugins/`. Должны появиться `manifest.json`, `main.js`, `styles.css` непосредственно в `.obsidian/plugins/minimal-notes-v4/`.
+3. В Obsidian: Настройки → Сторонние плагины (Community plugins) → разреши сторонние плагины при необходимости → обнови список или перезапусти приложение → включи **Minimal Notes V4 Preview**.
+4. **До первого открытия**, если хочешь использовать собственную папку, зайди в настройки плагина и укажи её. Нажми «Применить».
+5. Открой плагин через иконку календаря на ленте или палитру команд: `Minimal Notes V4 Preview: Открыть Minimal Notes V4`.
 
-Quick starting guide for new plugin devs:
+По умолчанию при первом открытии создаётся отдельная папка `Minimal Notes V4 Test` с 25 демонстрационными Markdown-заметками и подпапками. Чтобы стартовать с пустого набора, до открытия выбери иной корень. В собственном пустом наборе можно вручную нажать «Добавить примеры» в настройках. Примеры создаются на исходные даты ноября 2026 — января 2027, чтобы интерфейс совпадал с референсом.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+## Обновление с версии 0.4.2
 
-## Releasing new releases
+1. Сделай резервную копию vault и старого `.obsidian/plugins/minimal-notes-v4/data.json`.
+2. Отключи плагин. Замени только `main.js`, `styles.css`, `manifest.json`; **не удаляй data.json**.
+3. Включи плагин и открой Minimal Notes. При первом открытии старые управляемые файлы получают YAML-свойства; архивные перемещаются в папку `Архив`. Для каждого корня миграция выполняется при его открытии. Файлы вне реестра не меняются.
+4. Проверь календарь и архив перед использованием на основном vault.
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+## Корневая папка и данные
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+Корень — путь **внутри** хранилища, например `Notes/Minimal Notes`. `/` означает корень vault. Новые папки, подпапки и заметки создаются в этом корне через официальный Vault API. Имена, запрещённые файловой системой, отклоняются. При совпадении имён заметок используется свободное имя с числовым суффиксом; существующие файлы не перезаписываются.
 
-## Adding your plugin to the community plugin list
+- Заметки — обычные `.md`. Первая строка остаётся заголовком тела; имя файла обновляется при закрытии редактора. Плагин использует `minimal_notes_id` для повторного поиска управляемых заметок.
+- `archived`, `calendar_start`, `calendar_end`, `original_folder` (только для архивных) находятся в YAML Frontmatter. `original_folder` — путь относительно выбранного корня, пустая строка означает сам корень.
+- При архивации файл физически перемещается в `<корень>/Архив/`. При восстановлении создаётся исходная папка, если её нет, и файл возвращается туда. Совпадающие имена получают числовой суффикс, чужие файлы не перезаписываются. Имя `Архив` на верхнем уровне зарезервировано. В интерфейсе архива цвет и фильтрация соответствуют исходной папке.
+- `data.json` хранит настройки, папки/цвета, тему, фильтры, CSS. После успешной миграции тела заметок и их календарные/архивные свойства не дублируются в нём; при ошибке записи может сохраняться `failedDraft` для ручного восстановления, при конфликте старой миграции — `conflicts`.
+- Плагин при открытии перечитывает управляемые `.md` по идентификатору, а не только по старому пути. Если настройки потеряны, укажи прежний корень — заметки и их даты/архив восстановятся, но цвета и фильтры придётся задать заново. Не используй перекрывающиеся корни, поскольку сканирование охватывает все их подпапки.
+- Смена корня не переносит файлы. Сторонние Markdown-файлы без `minimal_notes_id` не импортируются и не изменяются. Внешние правки подхватываются при переоткрытии вкладки, а не в реальном времени. Конфликт записи вызывает уведомление; не перезаписывай внешние изменения автоматически. Дубликаты идентификаторов необходимо разрешить вручную.
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+Пример архивной заметки (значения для иллюстрации):
 
-## How to use
+```markdown
+---
+minimal_notes_id: 68e9e5e1-cc8b-4ac7-a2d9-79f420a987d3
+archived: true
+calendar_start: "2026-12-05"
+calendar_end: "2026-12-08"
+original_folder: Работа/Проекты
+---
+Планы на неделю
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
-
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+- [ ] Подготовить материалы
+- [x] Согласовать встречу
 ```
 
-If you have multiple URLs, you can also do:
+## Редактор и жесты
 
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
+- На телефоне: свайп вправо от левого края (30 px) закрывает заметку. На заголовке, свободной области и в режиме просмотра можно свайпать в обе стороны. Вертикальная прокрутка и выделение текста внутри редактора сохраняются. На ПК — горизонтальный перетаскивающий жест на не редактируемой области или горизонтальная прокрутка трекпада. Escape также закрывает заметку (сначала закрывает открытое меню).
+- `Enter` продолжает маркированный (`-`, `*`, `+`), нумерованный (`1.` / `1)`) список или чекбокс. `Enter` на пустом пункте удаляет его маркер и завершает список. Shift+Enter не продолжает автоматически.
+- Правый клик в тексте, долгое нажатие или кнопка `Aa` открывают форматирование. Доступны жирный, курсив, подчёркивание (`<u>`), зачёркивание, выделение, заголовок, списки, чекбоксы, цитата, код, обычные HTTP(S) и внутренние Obsidian-ссылки. Ctrl/Cmd+B, I, U, K работают в редакторе.
+- Редактор сохраняет исходный Markdown. Кнопка с глазом переключает на оформленный просмотр: в нём можно отметить чекбокс, изменить его состояние в файле и открыть ссылку. Повторное нажатие возвращает редактирование. Это не нативный Live Preview Obsidian: Markdown-разметка видна при наборе; сложное вложенное форматирование, таблицы и плагины Markdown не реализованы.
+- Календарные вертикальные жесты, удержание и сворачивание ленты оставлены прежними.
+
+## Быстрые визуальные изменения
+
+**Вариант A — без сборки.** Настройки → Minimal Notes V4 Preview → Пользовательский CSS. Изменения сразу применяются в открытой вкладке, кнопка «Сохранить CSS» сохраняет их. CSS действует только в интерфейсе плагина, не на остальные вкладки Obsidian. «Сбросить CSS» возвращает исходный дизайн.
+
+```css
+:root {
+  --accent: #9275ca;
+  --soft: #f0ebf8;
+  --surface: #ffffff;
+  --text: #24232a;
+  --muted: #85838a;
+  font-size: 15px;
 }
+body.dark { --surface: #212126; --soft: #352c46; }
+.monthtitle { font-size: 22px; }
+.day { border-radius: 9px; }
+.calendar { width: 49%; }
 ```
 
-## API Documentation
+**Вариант B — разработка в исходниках.** Нужен Node.js 18+, npm-пакеты устанавливать не требуется.
 
-See https://docs.obsidian.md
+```bash
+npm run build
+npm run check
+```
+
+`dist/preview.html` — автономная браузерная версия с текущим исходным CSS, демонстрационными данными и localStorage. Её удобно открывать для визуальных правок без Obsidian. Она не читает и не записывает vault.
+
+Для копирования сборки сразу в vault:
+
+```bash
+npm run dev -- "D:/Obsidian/TestVault" --once
+```
+
+Для автоматической пересборки при правках:
+
+```bash
+npm run dev -- "D:/Obsidian/TestVault"
+```
+
+Изменяй `src/prototype.css` и `src/prototype.html`; сборка автоматически обновит три файла плагина в стандартной `.obsidian/plugins/minimal-notes-v4/`. `data.json` не копируется и не перезаписывается. После обновления отключи и включи плагин (или перезапусти Obsidian). Для автоматического перезапуска можно отдельно настроить Hot Reload; он не включён в архив. Скрипт рассчитан на стандартную директорию конфигурации `.obsidian`.
+
+## Структура
+
+```text
+src/
+  prototype.html  # исходная разметка и JS утверждённого прототипа
+  prototype.css   # читаемый CSS, основные цвета в :root и body.dark
+  editor.js       # форматирование, Markdown-предпросмотр и жесты редактора
+  host.js         # ItemView, настройки, мост сохранения и CSS
+  vault.js        # работа с реальными папками и Markdown-файлами
+scripts/
+  build.mjs       # сборка автономного HTML и плагина
+  dev.mjs         # watch + копирование сборки
+styles.css        # только оболочка вкладки Obsidian
+manifest.json
+package.json
+dist/
+  preview.html
+  minimal-notes-v4/
+    main.js
+    manifest.json
+    styles.css
+tests/smoke.py        # календарь, UI и базовое сохранение
+tests/editor_v43.py   # списки, форматирование, чекбоксы и свайпы
+tests/archive_v43.py  # миграция, архив, восстановление и коллизии
+```
+
+## Проверки и границы
+
+- `npm run build` и `npm run check` выполнены.
+- Проверка Chromium с имитацией API Obsidian: помесячная прокрутка мышью и сенсорным вводом, удержание, выход из ленты, межмесячный диапазон, редактор, подпапки и наследование цвета, файлы и смена корня, пользовательский CSS, сохранение, архив, восстановление, экранирование текста, четыре размера окна без горизонтального переполнения.
+- Новые тесты `editor_v43.py` и `archive_v43.py` проверяют реальные события Chromium и имитацию API: миграцию, свойства, восстановление по YAML без реестра, перенос, коллизии, списки, форматирование, отметку чекбокса, закрытие заметки свайпом.
+- Само приложение Obsidian, iOS/Android и физический трекпад здесь не тестировались. Встроенный HTML изолирован sandboxed iframe, чтобы сохранить дизайн 1:1 и не конфликтовать с темой Obsidian. Редактор пока из HTML-прототипа, не нативный MarkdownView. Это сознательное ограничение для быстрых UX-экспериментов.
+- Не использовать как единственное хранилище важных заметок до проверки на реальных устройствах.
