@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});
     for i in range(1,8):cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+i*16,'y':y}]})
     cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});mobile.wait_for_timeout(200);assert not mf.locator('#editor').is_visible()
-    mobile.set_viewport_size({'width':320,'height':650});mf.locator('#add').tap();mf.locator('#editbody').fill('Narrow editor');mf.locator('#format').tap();assert mf.locator('[data-format=check]').is_visible();mch=next(fr for fr in mobile.frames if fr.parent_frame is not None);assert mch.evaluate('document.documentElement.scrollWidth <= innerWidth');mf.locator('[data-format=check]').tap();assert '- [ ] ' in mch.evaluate('textFromEditor()')
+    mobile.set_viewport_size({'width':320,'height':650});mobile.wait_for_timeout(350);mf.locator('#add').tap();mf.locator('#editbody').fill('Narrow editor');mf.locator('#format').tap();assert mf.locator('[data-format=check]').is_visible();mch=next(fr for fr in mobile.frames if fr.parent_frame is not None);assert mch.evaluate('document.documentElement.scrollWidth <= innerWidth');mf.locator('[data-format=check]').tap();assert '- [ ] ' in mch.evaluate('textFromEditor()')
     assert not errors,errors
     print('PASS: list continuation and exit, right-click formatting, shortcut, link dialog, rendered Markdown, checkbox toggle, swipe desktop/mobile, Markdown-only reconstruction.')
     browser.close()

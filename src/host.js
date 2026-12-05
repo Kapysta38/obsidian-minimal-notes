@@ -25,6 +25,7 @@ class PreviewSettings extends PluginSettingTab {
     let root=p.config.root||'/';let css=p.config.css;
     el.createEl('h2',{text:'Minimal Notes V4 — прототип'});
     new Setting(el).setName('Корневая папка').setDesc('Относительно хранилища; / — корень. Новая папка создаётся автоматически. Смена корня не переносит файлы. Подпапка «Архив» зарезервирована.').addText(t=>t.setPlaceholder('Notes/Minimal Notes').setValue(root).onChange(v=>root=v)).addButton(b=>b.setButtonText('Применить').onClick(async()=>{try{await p.changeRoot(root);new Notice('Minimal Notes: корень изменён');this.display();}catch(e){new Notice(String(e));}}));
+    new Setting(el).setName('Скрывать нижнюю панель Obsidian').setDesc('Только в активной вкладке Minimal Notes на мобильном устройстве. Отключите, если нужна системная навигация.').addToggle(t=>t.setValue(p.config.hideMobileNavbar!==false).onChange(async v=>{p.config.hideMobileNavbar=v;p.activeView?.applyNavbarPreference();await p.saveConfig();}));
     new Setting(el).setName('Демонстрационные заметки').setDesc('Создать 25 примеров в текущем корне, только если набор Minimal Notes пуст. Существующие файлы не перезаписываются.').addButton(b=>b.setButtonText('Добавить примеры').onClick(async()=>{try{await p.seedDemo();new Notice('Minimal Notes: демонстрационный набор открыт');}catch(e){new Notice(String(e));}}));
     new Setting(el).setName('Пользовательский CSS').setDesc('Применяется только внутри Minimal Notes. Предпросмотр при вводе; сохранение кнопкой ниже.').addTextArea(t=>{t.setValue(css).setPlaceholder(':root { --accent: #9275ca; }');t.inputEl.rows=12;t.inputEl.style.width='100%';t.onChange(v=>{css=v;p.previewCSS(v);});});
     new Setting(el).addButton(b=>b.setButtonText('Сохранить CSS').setCta().onClick(async()=>{await p.setCSS(css);new Notice('Minimal Notes: CSS сохранён');})).addButton(b=>b.setButtonText('Сбросить CSS').onClick(async()=>{await p.setCSS('');this.display();}));
@@ -41,10 +42,13 @@ class PreviewView extends ItemView {
     this.listener = null;
     this.readyTimeout = null;
     this.hostWindow = null;
+    this.viewportCleanup = null;
   }
   getViewType() { return VIEW_TYPE; }
   getDisplayText() { return 'Minimal Notes V4'; }
   getIcon() { return 'calendar-days'; }
+  applyNavbarPreference(){this.contentEl.classList.toggle('mn-v4-hide-navbar',this.plugin.config.hideMobileNavbar!==false);}
+  sendViewport(){const frame=this.frame,win=this.hostWindow;if(!frame||!win||!frame.isConnected)return;const r=frame.getBoundingClientRect(),v=win.visualViewport;const left=v?.offsetLeft||0,top=v?.offsetTop||0,right=left+(v?.width||win.innerWidth),bottom=top+(v?.height||win.innerHeight);frame.contentWindow?.postMessage({channel:CHANNEL,type:'viewport',rect:{left:Math.max(0,left-r.left),top:Math.max(0,top-r.top),right:Math.max(0,Math.min(r.width,right-r.left)),bottom:Math.max(0,Math.min(r.height,bottom-r.top))}},'*');}
   async onOpen() {
     const el = this.contentEl;
     el.classList.add('mn-v4-preview-host');
@@ -58,6 +62,7 @@ class PreviewView extends ItemView {
       return;
     }
     this.plugin.activeView = this;
+    this.applyNavbarPreference();
     const win = el.ownerDocument.defaultView;
     this.hostWindow = win;
     const frame = el.ownerDocument.createElement('iframe');
@@ -74,6 +79,7 @@ class PreviewView extends ItemView {
         win.clearTimeout(this.readyTimeout);
         this.readyTimeout = null;
         this.plugin.previewCSS(this.plugin.config.css);
+        this.sendViewport();
         return;
       }
       if(msg.type==='open-link'&&typeof msg.value==='string'&&msg.value.length<=4096){
@@ -94,8 +100,13 @@ class PreviewView extends ItemView {
     if(this.frame!==frame)return;
     frame.srcdoc = htmlFor(this.plugin.entry.state,this.plugin.config.css);
     el.append(frame);
+    const update=()=>this.sendViewport();
+    win.addEventListener('resize',update);win.visualViewport?.addEventListener('resize',update);win.visualViewport?.addEventListener('scroll',update);
+    const observer=win.ResizeObserver?new win.ResizeObserver(update):null;observer?.observe(frame);
+    this.viewportCleanup=()=>{observer?.disconnect();win.removeEventListener('resize',update);win.visualViewport?.removeEventListener('resize',update);win.visualViewport?.removeEventListener('scroll',update);};
   }
   async onClose() {
+    this.viewportCleanup?.();this.viewportCleanup=null;
     if (this.hostWindow) {
       this.hostWindow.clearTimeout(this.readyTimeout);
       if (this.listener) this.hostWindow.removeEventListener('message', this.listener);
@@ -104,7 +115,7 @@ class PreviewView extends ItemView {
     this.frame = null;
     this.listener = null;
     this.hostWindow = null;
-    this.contentEl.classList.remove('mn-v4-preview-host');
+    this.contentEl.classList.remove('mn-v4-preview-host','mn-v4-hide-navbar');
     this.contentEl.replaceChildren();
     if (this.plugin.activeView === this) this.plugin.activeView = null;
     await this.plugin.flush();

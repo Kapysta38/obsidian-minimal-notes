@@ -22,3 +22,17 @@
   border: 0;
   background: transparent;
 }
+
+/* Native Obsidian navigation: only hide the web navbar when our leaf is active.
+   No global settings are changed; switching tabs restores it automatically. */
+.is-mobile:has(.workspace-leaf.mod-active .mn-v4-hide-navbar) .mobile-navbar,
+.is-phone:has(.workspace-leaf.mod-active .mn-v4-hide-navbar) .mobile-navbar {
+  display: none !important;
+}
+.is-mobile:has(.workspace-leaf.mod-active .mn-v4-hide-navbar),
+.is-phone:has(.workspace-leaf.mod-active .mn-v4-hide-navbar) {
+  --navbar-bottom-offset: 0px;
+}
+.is-phone .workspace-leaf.mod-active .mn-v4-hide-navbar {
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+}

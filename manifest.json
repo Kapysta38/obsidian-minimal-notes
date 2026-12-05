@@ -1,9 +1,9 @@
 {
   "id": "minimal-notes-v4",
   "name": "Minimal Notes V4 Preview",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "minAppVersion": "1.7.2",
-  "description": "Тестовый Minimal Notes V4.3: YAML Frontmatter, физический архив, жесты, базовый Markdown.",
+  "description": "Minimal Notes V4.4: мобильная навигация и форматирование выделенного текста.",
   "author": "Minimal Notes",
   "isDesktopOnly": false
 }
