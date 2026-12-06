@@ -1,9 +1,9 @@
 {
   "id": "minimal-notes-v4",
   "name": "Minimal Notes V4 Preview",
-  "version": "0.4.6",
+  "version": "0.4.72",
   "minAppVersion": "1.7.2",
-  "description": "Minimal Notes V4.6: мобильная навигация, цветные чипы и сортировка по календарным датам.",
+  "description": "Minimal Notes V4.7.2: компактный календарь, три счётчика, визуальный Markdown-редактор, удаление и меню Obsidian.",
   "author": "Minimal Notes",
   "isDesktopOnly": false
 }

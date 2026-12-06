@@ -129,3 +129,15 @@ async function refreshVault(app,root,entry) {
   if(found.length||entry.state||entry.v43){state.notes=found;entry.state=state;entry.files=records;entry.v43=true;return true;}
   return false;
 }
+
+// Only explicit confirmed IDs are deleted; an omitted note in a snapshot is never a delete request.
+async function deleteManagedNotes(app,root,entry,state,ids){
+  for(const id of ids||[]){
+    if(state.notes.some(n=>n.id===id))continue;
+    if(!Object.prototype.hasOwnProperty.call(entry.files,id))continue;
+    const rec=entry.files[id];if(!inside(root,rec.path))throw Error('Файл за пределами выбранной папки');
+    const file=app.vault.getAbstractFileByPath(rec.path);if(!(file instanceof TFile))throw Error('Файл перемещён или удалён: '+rec.path);
+    const raw=await app.vault.read(file);if(raw!==rec.raw||splitMarkdown(raw).props.minimal_notes_id!==id)throw Error('Заметка изменена вне Minimal Notes. Переоткройте вкладку.');
+    await app.fileManager.trashFile(file);delete entry.files[id];
+  }
+}

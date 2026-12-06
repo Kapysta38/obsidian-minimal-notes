@@ -1,5 +1,5 @@
 'use strict';
-const { Plugin, ItemView, Notice, PluginSettingTab, Setting } = require('obsidian');
+const { Plugin, ItemView, Notice, PluginSettingTab, Setting, Menu } = require('obsidian');
 const VIEW_TYPE = 'minimal-notes-v4-preview';
 const CHANNEL = 'minimal-notes-v4-preview';
 const INITIAL_MARKER = 'null /*__MN_INITIAL_STATE__*/';
@@ -7,7 +7,7 @@ const INITIAL_MARKER = 'null /*__MN_INITIAL_STATE__*/';
 // The approved HTML runs in its own viewport. Vault writes are handled by the host.
 function validState(s) {
   return !!s && Array.isArray(s.folders) && Array.isArray(s.notes) &&
-    Array.isArray(s.selectedFolders) && ['light', 'dark'].includes(s.theme);
+    Array.isArray(s.selectedFolders) && ['system', 'light', 'dark'].includes(s.theme);
 }
 function inlineJSON(value) {
   return JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -16,7 +16,7 @@ function htmlFor(state, css) {
   return PROTOTYPE.replace(INITIAL_MARKER, () => inlineJSON(state)).replace('null /*__MN_CUSTOM_CSS__*/',()=>inlineJSON(css));
 }
 const DEFAULT_ROOT='Minimal Notes V4 Test';
-const emptyState=()=>({folders:[{id:'root',name:'Корень',parent:null,color:'#99969f'}],notes:[],selectedFolders:['root'],theme:'light'});
+const emptyState=()=>({folders:[{id:'root',name:'Корень',parent:null,color:'#99969f'}],notes:[],selectedFolders:['root'],theme:'system'});
 const newEntry=(demo=false)=>({state:demo?null:emptyState(),files:{},v43:!demo});
 class PreviewSettings extends PluginSettingTab {
   constructor(app,plugin){super(app,plugin);this.plugin=plugin;}
@@ -26,7 +26,7 @@ class PreviewSettings extends PluginSettingTab {
     el.createEl('h2',{text:'Minimal Notes V4 — прототип'});
     new Setting(el).setName('Корневая папка').setDesc('Относительно хранилища; / — корень. Новая папка создаётся автоматически. Смена корня не переносит файлы. Подпапка «Архив» зарезервирована.').addText(t=>t.setPlaceholder('Notes/Minimal Notes').setValue(root).onChange(v=>root=v)).addButton(b=>b.setButtonText('Применить').onClick(async()=>{try{await p.changeRoot(root);new Notice('Minimal Notes: корень изменён');this.display();}catch(e){new Notice(String(e));}}));
     new Setting(el).setName('Скрывать нижнюю панель Obsidian').setDesc('Только в активной вкладке Minimal Notes на мобильном устройстве. Отключите, если нужна системная навигация.').addToggle(t=>t.setValue(p.config.hideMobileNavbar!==false).onChange(async v=>{p.config.hideMobileNavbar=v;p.activeView?.applyNavbarPreference();await p.saveConfig();}));
-    new Setting(el).setName('Демонстрационные заметки').setDesc('Создать 25 примеров в текущем корне, только если набор Minimal Notes пуст. Существующие файлы не перезаписываются.').addButton(b=>b.setButtonText('Добавить примеры').onClick(async()=>{try{await p.seedDemo();new Notice('Minimal Notes: демонстрационный набор открыт');}catch(e){new Notice(String(e));}}));
+    new Setting(el).setName('Демонстрационные заметки').setDesc('Создать демонстрационные примеры в текущем корне, только если набор Minimal Notes пуст. Существующие файлы не перезаписываются.').addButton(b=>b.setButtonText('Добавить примеры').onClick(async()=>{try{await p.seedDemo();new Notice('Minimal Notes: демонстрационный набор открыт');}catch(e){new Notice(String(e));}}));
     new Setting(el).setName('Пользовательский CSS').setDesc('Применяется только внутри Minimal Notes. Предпросмотр при вводе; сохранение кнопкой ниже.').addTextArea(t=>{t.setValue(css).setPlaceholder(':root { --accent: #9275ca; }');t.inputEl.rows=12;t.inputEl.style.width='100%';t.onChange(v=>{css=v;p.previewCSS(v);});});
     new Setting(el).addButton(b=>b.setButtonText('Сохранить CSS').setCta().onClick(async()=>{await p.setCSS(css);new Notice('Minimal Notes: CSS сохранён');})).addButton(b=>b.setButtonText('Сбросить CSS').onClick(async()=>{await p.setCSS('');this.display();}));
     el.createEl('p',{text:'Пример: :root { --accent: #9275ca; --soft: #f0ebf8; } .note { border-radius: 12px; } .monthtitle { font-size: 24px; }'});
@@ -87,10 +87,19 @@ class PreviewView extends ItemView {
         else{try{const u=new URL(msg.value);if(['https:','http:'].includes(u.protocol))win.open(u.href,'_blank','noopener,noreferrer');}catch{}}
         return;
       }
-      if (msg.type !== 'save' || !Number.isSafeInteger(msg.seq) || !validState(msg.state)) return;
-      this.plugin.enqueue(msg.state, msg.renameId, (ok) => {
-        if (this.frame === frame) frame.contentWindow?.postMessage({ channel: CHANNEL, type: 'saved', seq: msg.seq, ok }, '*');
-      });
+      if(msg.type==='format-menu'&&typeof msg.id==='string'&&Number.isFinite(msg.x)&&Number.isFinite(msg.y)){
+        const send=(command,text)=>frame.contentWindow?.postMessage({channel:CHANNEL,type:'format-command',id:msg.id,command,text},'*');
+        if(typeof Menu!=='function'){send('fallback');return;}
+        try{const menu=new Menu(this.plugin.app);const items=[['bold','Жирный','bold'],['italic','Курсив','italic'],['underline','Подчёркнутый','underline'],['strike','Зачёркнутый','strikethrough'],['highlight','Выделить','highlighter'],['heading','Заголовок','heading'],['bullet','Список','list'],['number','Нумерация','list-ordered'],['check','Чекбокс','list-checks'],['quote','Цитата','quote'],['code','Код','code'],['link','Ссылка','link'],['wiki','Ссылка Obsidian','link-2']];
+          for(const [cmd,label,icon] of items)menu.addItem(item=>item.setTitle(label).setIcon(icon).onClick(()=>send(cmd)));
+          const clipboard=win.navigator.clipboard;if(clipboard){menu.addSeparator();if(msg.selected){for(const [cmd,label] of [['copy','Копировать'],['cut','Вырезать']])menu.addItem(item=>item.setTitle(label).onClick(async()=>{try{await clipboard.writeText(String(msg.selected));if(cmd==='cut')send('cut');}catch(e){new Notice('Minimal Notes: буфер обмена недоступен');}}));}menu.addItem(item=>item.setTitle('Вставить').onClick(async()=>{try{send('paste',await clipboard.readText());}catch(e){new Notice('Minimal Notes: буфер обмена недоступен');}}));}
+          const r=frame.getBoundingClientRect();menu.showAtPosition({x:Math.max(r.left,Math.min(r.right,r.left+msg.x)),y:Math.max(r.top,Math.min(r.bottom,r.top+msg.y))},el.ownerDocument);
+        }catch(e){console.error(e);send('fallback');}return;
+      }
+      if (msg.type !== 'save'  || !Number.isSafeInteger(msg.seq) || !validState(msg.state)) return;
+      this.plugin.enqueue(msg.state, msg.renameId, (ok,deleteIds) => {
+        if (this.frame === frame) frame.contentWindow?.postMessage({ channel: CHANNEL, type: 'saved', seq: msg.seq, ok, deleteIds }, '*');
+      }, msg.deleteId);
     };
     win.addEventListener('message', this.listener);
     this.readyTimeout = win.setTimeout(() => {
@@ -151,9 +160,10 @@ class MinimalNotesPreview extends Plugin {
   async replaceView(action){if(this.transition)throw Error('Подождите завершения операции');this.transition=true;try{const had=!!this.activeView;await this.flush();if(had){const view=this.activeView;await view.onClose();this.app.workspace.detachLeavesOfType(VIEW_TYPE);}await action();await this.saveConfig();if(had||action.open)await this.openPreview();}finally{this.transition=false;}}
   async changeRoot(value){const root=rootPath(value);if(root===this.config.root)return;await ensureFolder(this.app.vault,root);await this.replaceView(async()=>{this.config.root=root;});}
   async seedDemo(){await this.prepare();if(this.entry.state?.notes.length)throw Error('В текущем корне уже есть заметки Minimal Notes');const action=async()=>{this.entry.state=null;this.entry.v43=false;};action.open=true;await this.replaceView(action);}
-  enqueue(state, renameId, ack) {
+  enqueue(state, renameId, ack, deleteId) {
     const renameIds=this.pending?.renameIds||new Set();if(typeof renameId==='string')renameIds.add(renameId);
-    this.pending = { state, ack, renameIds, root:this.config.root, entry:this.entry };
+    const deleteIds=this.pending?.deleteIds||new Set();if(typeof deleteId==='string'&&/^[A-Za-z0-9_-]{1,200}$/.test(deleteId)&&!state.notes.some(n=>n.id===deleteId))deleteIds.add(deleteId);
+    this.pending = { state, ack, renameIds, deleteIds, root:this.config.root, entry:this.entry };
     if (!this.writer) this.writer = this.drain();
   }
   async drain() {
@@ -163,16 +173,17 @@ class MinimalNotesPreview extends Plugin {
       this.pending = null;
       try {
         await syncVault(this.app,job.root,job.entry,job.state,job.renameIds);
+        await deleteManagedNotes(this.app,job.root,job.entry,job.state,job.deleteIds);
         job.entry.state=job.state;job.entry.v43=true;delete job.entry.failedDraft;
         await this.saveConfig();
-        job.ack(true);
+        job.ack(true,[...job.deleteIds]);
       } catch (error) {
         // Keep failed draft for retry/recovery; never report it as saved.
         job.entry.failedDraft=job.state;
         try{await this.saveConfig();}catch{}
         console.error('Minimal Notes preview: save failed', error);
         new Notice('Minimal Notes: '+(error.message||error));
-        job.ack(false);
+        job.ack(false,[...job.deleteIds]);
       }
     }
     this.writer = null;

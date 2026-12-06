@@ -11,17 +11,18 @@ html=html.replace('/*__MN_EDITOR__*/',()=>editor);
 const standalone=html;
 // The host handles device safe-area padding; do not reserve it again inside the iframe.
 html=html.replace('<html lang="ru">','<html lang="ru" data-mn-embedded>');
-const original = "let storageOK=true;let data;try{data=JSON.parse(localStorage.getItem('minimal-notes-v4'))||defaults()}catch{data=defaults();storageOK=false}function persist(){try{localStorage.setItem('minimal-notes-v4',JSON.stringify(data))}catch{storageOK=false}}";
-const bridge = `const CHANNEL='minimal-notes-v4-preview';const initialState=null /*__MN_INITIAL_STATE__*/;const initialCSS=null /*__MN_CUSTOM_CSS__*/;const extraStyle=document.createElement('style');extraStyle.textContent=initialCSS||'';document.head.append(extraStyle);let data=initialState||defaults();let seq=0,ackSeq=0,failed=false;
+const original = "let storageOK=true;let data;try{data=JSON.parse(localStorage.getItem('minimal-notes-v4'))||defaults()}catch{data=defaults();storageOK=false}if(!data.theme)data.theme='system';function persist(renameId,deleteId){try{localStorage.setItem('minimal-notes-v4',JSON.stringify(data))}catch{storageOK=false}}";
+const bridge = `const CHANNEL='minimal-notes-v4-preview';const initialState=null /*__MN_INITIAL_STATE__*/;const initialCSS=null /*__MN_CUSTOM_CSS__*/;const extraStyle=document.createElement('style');extraStyle.textContent=initialCSS||'';document.head.append(extraStyle);let data=initialState||defaults();if(!data.theme)data.theme='system';let seq=0,ackSeq=0,failed=false;
 function saveLabel(){return failed?'Ошибка сохранения':ackSeq<seq?'Сохранение…':'Сохранено'}
-function persist(renameId){seq++;failed=false;$('saved').textContent=saveLabel();parent.postMessage({channel:CHANNEL,type:'save',seq,state:data,renameId},'*')}
-window.addEventListener('message',e=>{const m=e.data;if(e.source!==parent||!m||m.channel!==CHANNEL)return;if(m.type==='style'){extraStyle.textContent=String(m.css||'');return;}if(m.type!=='saved'||m.seq!==seq)return;ackSeq=m.seq;failed=!m.ok;$('saved').textContent=saveLabel();if(failed)toast('Не удалось сохранить данные')});`;
+function persist(renameId,deleteId){seq++;failed=false;$('saved').textContent=saveLabel();parent.postMessage({channel:CHANNEL,type:'save',seq,state:data,renameId,deleteId},'*')}
+window.addEventListener('message',e=>{const m=e.data;if(e.source!==parent||!m||m.channel!==CHANNEL)return;if(m.type==='style'){extraStyle.textContent=String(m.css||'');return;}if(m.type!=='saved')return;if(m.deleteIds?.length)toast(m.ok?'Заметка удалена':'Не удалось завершить удаление. Переоткройте вкладку');if(m.seq!==seq)return;ackSeq=m.seq;failed=!m.ok;$('saved').textContent=saveLabel();if(failed&&!m.deleteIds?.length)toast('Не удалось сохранить данные')});`;
 if (!html.includes(original)) throw new Error('Storage adapter anchor changed');
 html = html.replace(original, () => bridge);
-html=html.replace('function closeEditor(){saveBody();setEditorPreview(false);closeModal();', 'function closeEditor(){saveBody();if(editId)persist(editId);setEditorPreview(false);closeModal();');
+html=html.replace('function closeEditor(){saveBody();resetEditorTools();', 'function closeEditor(){saveBody();if(editId)persist(editId);resetEditorTools();');
 html=html.replace('let selection=null,month=demoDay.slice(0,7)', 'let selection=null,month=TODAY.slice(0,7)');
 html=html.replace("if(!name)return;","if(!name)return;if(name.startsWith('.')||/[\\\\/:*?\"<>|]/.test(name)||/[. ]$/.test(name)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\.|$)/i.test(name)){toast('Недопустимое имя папки');return}");
 html = html.replaceAll("storageOK?'Сохранено':'Только в сеансе'", 'saveLabel()');
+html=html.replace('Это действие нельзя отменить в прототипе.','Файл будет удалён согласно настройкам корзины Obsidian.');
 const end = 'updateTheme();render();</script>';
 if (!html.includes(end)) throw new Error('Startup anchor changed');
 html = html.replace(end, `updateTheme();render();parent.postMessage({channel:CHANNEL,type:'ready'},'*');if(!initialState)persist();</script>`);
